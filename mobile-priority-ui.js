@@ -51,7 +51,7 @@
     const editor=root.querySelector(':scope > .food-editor');
     const template=root.querySelector(':scope > .template-editor');
     const mealEditor=root.querySelector(':scope > .meal-editor');
-    const today=directCard(root,'Hoje');
+    const today=root.querySelector(':scope > .food-date-log')||directCard(root,'Hoje');
     const history=root.querySelector(':scope > .food-history-card');
     const past=directCard(root,'Dias anteriores');
 
@@ -89,14 +89,15 @@
       root.appendChild(scannerGroup);
     }
     if(today){
-      const count=(db.meals||[]).filter(m=>dayKey(m.t)===dayKey(Date.now())).length;
+      const label=today.dataset.foodDateLabel||'Hoje';
+      const count=today.dataset.foodCount??(db.meals||[]).filter(m=>dayKey(m.t)===dayKey(Date.now())).length;
       const before=openState.today;
-      if(mealEditor)openState.today=true;
-      root.appendChild(section('today','Refeições de hoje ('+count+')',[mealEditor,today]));
-      if(mealEditor)openState.today=before;
+      if(mealEditor||label!=='Hoje')openState.today=true;
+      root.appendChild(section('today',(label==='Hoje'?'Refeições de hoje':'Refeições de '+label)+' ('+count+')',[mealEditor,today]));
+      if(mealEditor||label!=='Hoje')openState.today=before;
     }else if(mealEditor)root.appendChild(mealEditor);
     if(smart||aware){
-      root.appendChild(section('suggestions','Sugestões de refeições',[aware,smart]));
+      root.appendChild(section('suggestions','Sugestões de refeições para hoje',[aware,smart]));
     }
     if(energy||health||mainCard){
       root.appendChild(section('energy','Balanço energético e metas',[energy,health,mainCard]));

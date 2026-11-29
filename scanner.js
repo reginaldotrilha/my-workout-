@@ -75,15 +75,15 @@ function renderScannedProduct(host,product,source){
   [kcal.input,prot.input,carb.input,fat.input,grams.input].forEach(i=>i.addEventListener('input',calc));calc();
 
   const actions=el('div','scan-actions');
-  const add=el('button','primary','Adicionar à refeição');
+  const add=el('button','primary','Adicionar · '+foodRegistrationLabel());
   add.onclick=()=>{
     const nm=name.input.value.trim();const gms=offNum(grams.input.value);const vals=calc();
     if(!nm){toast('Digite o nome do produto');name.input.focus();return}
     if(gms===null||gms<=0||gms>5000){toast('Digite uma quantidade válida em gramas');grams.input.focus();return}
     const saved={code:product.code,name:nm,brand:product.brand||'',image:product.image||'',k:offNum(kcal.input.value)||0,p:offNum(prot.input.value)||0,c:offNum(carb.input.value)||0,g:offNum(fat.input.value)||0};
     putProductCache(saved);curMeal=meal.value;
-    addMeal(curMeal,nm+' ('+r1(gms)+' g)',Math.round(vals.k),r1(vals.p),r1(vals.c),r1(vals.g));
-    save();renderComida();toast(nm+' adicionado em '+curMeal);
+    addMeal(curMeal,nm+' ('+r1(gms)+' g)',Math.round(vals.k),r1(vals.p),r1(vals.c),r1(vals.g),foodRegistrationTime());
+    save();renderComida();toast(nm+' adicionado em '+curMeal+' · '+foodRegistrationLabel());
   };
   const again=el('button','ghost','Escanear outro');again.onclick=()=>{host.innerHTML='';openBarcodeScanner(host)};
   actions.append(add,again);host.appendChild(actions);
@@ -127,7 +127,7 @@ async function openBarcodeScanner(resultHost){
 function buildBarcodeCard(){
   const card=el('div','ex barcode-card');card.id='barcodeCard';
   const h=el('div','ex-h');h.appendChild(el('h3','','Escanear produto'));h.appendChild(el('span','tgt','EAN / UPC'));card.appendChild(h);
-  card.appendChild(el('div','hint','Leia o código de barras e busque automaticamente calorias, proteína, carboidrato e gordura.'));
+  card.appendChild(el('div','hint','Leia o código de barras e busque automaticamente calorias, proteína, carboidrato e gordura. Registro: '+foodRegistrationLabel()+'.'));
   const result=el('div','scan-result');
   const scan=el('button','primary scan-main','📷 Escanear com a câmera');scan.onclick=()=>openBarcodeScanner(result);card.appendChild(scan);
   const row=el('div','scan-code-row');const input=el('input');input.type='text';input.inputMode='numeric';input.autocomplete='off';input.placeholder='Ou digite o código de barras';

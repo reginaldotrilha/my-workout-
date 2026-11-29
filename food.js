@@ -26,7 +26,30 @@ let curMeal=MEALS[0];
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function dayKey(t){const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 const r1=x=>Math.round(x*10)/10;
-function addMeal(m,n,k,p,c,g){db.meals.push({t:Date.now(),m:m,n:n,k:k,p:p,c:c||0,g:g||0})}
+// Registration date is session-only; stored meal schema and local calendar keys stay unchanged.
+let foodDateSelection='';
+function foodISODate(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function foodLocalDate(value){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+  const [y,m,d]=value.split('-').map(Number),date=new Date(y,m-1,d,12);
+  return foodISODate(date)===value?date:null;
+}
+function foodRegistrationDate(){return foodDateSelection||foodISODate()}
+function setFoodRegistrationDate(value){
+  if(!foodLocalDate(value)||value>foodISODate())return false;
+  foodDateSelection=value===foodISODate()?'':value;return true;
+}
+function foodRegistrationKey(){return dayKey(foodLocalDate(foodRegistrationDate()).getTime())}
+function foodRegistrationLabel(){const value=foodRegistrationDate();return value===foodISODate()?'Hoje':value.split('-').reverse().join('/')}
+function foodRegistrationTime(){
+  const now=Date.now(),key=foodRegistrationKey(),base=key===dayKey(now)?now:foodLocalDate(foodRegistrationDate()).getTime();
+  // Legacy sync merges by timestamp: never assign the same timestamp to two meals.
+  const used=new Set((db.meals||[]).map(m=>Number(m.t)));
+  let t=base;while(used.has(t))t++;
+  if(dayKey(t)!==key){t=base-1;while(used.has(t))t--}
+  return t;
+}
+function addMeal(m,n,k,p,c,g,t=Date.now()){db.meals.push({t:t,m:m,n:n,k:k,p:p,c:c||0,g:g||0})}
 function addFood(m,f,q){addMeal(m,(q===1?'':q+'× ')+f[0],Math.round(f[1]*q),r1(f[2]*q),r1(f[3]*q),r1(f[4]*q))}
 function sumOf(a){return a.reduce((s,m)=>({k:s.k+m.k,p:s.p+m.p,c:s.c+(m.c||0),g:s.g+(m.g||0)}),{k:0,p:0,c:0,g:0})}
 function comboTot(cb){return sumOf(cb[2].filter(i=>FM[i[0]]).map(i=>{const f=FM[i[0]],q=i[1];return{k:f[1]*q,p:f[2]*q,c:f[3]*q,g:f[4]*q}}))}
