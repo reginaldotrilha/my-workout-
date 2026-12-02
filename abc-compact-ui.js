@@ -3,9 +3,21 @@
   if(typeof ACTIVE_PROFILE==='undefined'||ACTIVE_PROFILE!=='reginaldo')return;
   const active=()=>db.training?.current?.programVersion==='reginaldo_abc_upper_v1';
   const root=document.documentElement;
+  root.classList.add('reginaldo-neutral-theme');
   const syncClass=()=>root.classList.toggle('abc-upper-layout',active());
   syncClass();
   const st=document.createElement('style');st.textContent=`
+    /* Reginaldo's neutral palette, independent of the current plan. */
+    :root.reginaldo-neutral-theme{--bg:#F2F4F7;--card:#FFFFFF;--ink:#202B3A;--mute:#5F6C7C;--line:#D7DDE5;--acc:#355B8C;--accink:#FFFFFF;--hot:#A04455;--ok:#E7EEF8;color-scheme:light}
+    @media(prefers-color-scheme:dark){
+      :root.reginaldo-neutral-theme:not([data-theme="light"]){--bg:#111821;--card:#1B2431;--ink:#E8EDF4;--mute:#ACB8C9;--line:#364355;--acc:#9ABBE9;--accink:#14243A;--hot:#F3A3AF;--ok:#263951;color-scheme:dark}
+    }
+    :root.reginaldo-neutral-theme[data-theme="dark"]{--bg:#111821;--card:#1B2431;--ink:#E8EDF4;--mute:#ACB8C9;--line:#364355;--acc:#9ABBE9;--accink:#14243A;--hot:#F3A3AF;--ok:#263951;color-scheme:dark}
+    .reginaldo-neutral-theme .primary{background:var(--acc);color:var(--accink)}
+    .reginaldo-neutral-theme .chk[aria-pressed="false"]{color:var(--mute)}
+    .reginaldo-neutral-theme .nav button[aria-pressed="true"]{border-color:var(--acc)}
+    .reginaldo-neutral-theme .chk:focus-visible,.reginaldo-neutral-theme button:focus-visible,.reginaldo-neutral-theme input:focus-visible,.reginaldo-neutral-theme select:focus-visible{outline-color:var(--acc)}
+
     .abc-upper-layout body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.35}
     .abc-upper-layout main{max-width:620px;padding:12px 12px 90px}
     .abc-upper-layout h1,.abc-upper-layout h2,.abc-upper-layout h3{font-family:inherit;letter-spacing:-.025em}
@@ -53,6 +65,10 @@
     .abc-upper-layout #vComida .ex,.abc-upper-layout #vProg .ex{border-radius:12px;border-width:1px}
     @media(max-width:360px){.abc-upper-layout #list>.collapsible-exercise .ex-h h3{font-size:14px}.abc-upper-layout #list>.collapsible-exercise .tgt{font-size:11px}}
   `;document.head.appendChild(st);
+  const updateThemeColor=()=>{const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=getComputedStyle(root).getPropertyValue('--bg').trim();};
+  updateThemeColor();
+  if(typeof matchMedia==='function'){const media=matchMedia('(prefers-color-scheme: dark)');if(media.addEventListener)media.addEventListener('change',updateThemeColor);else if(media.addListener)media.addListener(updateThemeColor);}
+  if(typeof MutationObserver==='function')new MutationObserver(updateThemeColor).observe(root,{attributes:true,attributeFilter:['data-theme']});
   function decorate(){
     syncClass();if(!active())return;
     const planner=document.getElementById('weeklyPlanner');if(planner)planner.remove();
