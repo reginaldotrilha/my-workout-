@@ -1,0 +1,92 @@
+// Compact presentation only; existing handlers and all stored data remain intact.
+(function compactABC(){
+  if(typeof ACTIVE_PROFILE==='undefined'||ACTIVE_PROFILE!=='reginaldo')return;
+  const active=()=>db.training?.current?.programVersion==='reginaldo_abc_upper_v1';
+  const root=document.documentElement;
+  const syncClass=()=>root.classList.toggle('abc-upper-layout',active());
+  syncClass();
+  const st=document.createElement('style');st.textContent=`
+    .abc-upper-layout body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.35}
+    .abc-upper-layout main{max-width:620px;padding:12px 12px 90px}
+    .abc-upper-layout h1,.abc-upper-layout h2,.abc-upper-layout h3{font-family:inherit;letter-spacing:-.025em}
+    .abc-upper-layout h1{font-size:27px;font-weight:750}.abc-upper-layout h3{font-size:16px;font-weight:650}
+    .abc-upper-layout .profile-bar{margin:0 0 3px}.abc-upper-layout #sub{font-size:12px;margin:4px 0 11px}
+    .abc-upper-layout .nav{gap:4px;padding:4px;border:1px solid var(--line);border-radius:13px;background:var(--card);margin-bottom:12px}
+    .abc-upper-layout .nav button{border:0;border-radius:9px;min-height:42px;font-family:inherit;font-size:13px;padding:8px 3px}
+    .abc-upper-layout .nav button[aria-pressed=true]{background:var(--ok);color:var(--acc)}
+    .abc-upper-layout #vTreino #weeklyPlanner{display:none!important}
+    .abc-upper-layout #planSummary{border-radius:12px;padding:10px 12px;margin-bottom:8px}
+    .abc-upper-layout #planSummary b{font-size:14px}
+    .abc-upper-layout #tabs.named-workout-tabs:not(.hidden){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible;margin:0 0 9px;padding:0}
+    .abc-upper-layout #tabs.named-workout-tabs button{min-width:0;min-height:62px!important;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;padding:6px 3px!important;font-family:inherit}
+    .abc-upper-layout #tabs .workout-letter{height:25px!important;width:25px!important;border-radius:7px;font:700 15px/1 system-ui!important}
+    .abc-upper-layout #tabs .workout-tab-copy strong{font-family:inherit;font-size:11px!important;line-height:1.2;white-space:normal}
+    .abc-upper-layout #tabs .workout-tab-copy small{display:none}
+    .abc-upper-layout .abc-session{padding:10px 12px;margin:0 0 9px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+    .abc-upper-layout .abc-session-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+    .abc-upper-layout .abc-session-top b{font-size:15px}.abc-upper-layout .abc-session-top strong{font-size:13px;color:var(--acc);white-space:nowrap}
+    .abc-upper-layout .abc-session small{display:block;color:var(--mute);font-size:11px;margin:5px 0}
+    .abc-upper-layout .abc-track{height:5px;border-radius:8px;background:var(--line);overflow:hidden}
+    .abc-upper-layout .abc-track i{height:100%;display:block;background:var(--acc)}
+    .abc-upper-layout #list>.ex.collapsible-exercise{padding:10px 11px;margin:0 0 8px;border-radius:12px;border-width:1px}
+    .abc-upper-layout #list>.collapsible-exercise .ex-h{gap:6px;align-items:center}
+    .abc-upper-layout #list>.collapsible-exercise .ex-h h3{font-size:16px;line-height:1.25;flex:1}
+    .abc-upper-layout #list>.collapsible-exercise .tgt{font-size:12px}
+    .abc-upper-layout #list>.collapsible-exercise .muscle-map,
+    .abc-upper-layout #list>.collapsible-exercise .ex-art,
+    .abc-upper-layout #list>.collapsible-exercise .real-photo-box,
+    .abc-upper-layout #list>.collapsible-exercise .catalog-photo-fallback,
+    .abc-upper-layout #list>.collapsible-exercise .how,
+    .abc-upper-layout #list>.collapsible-exercise img{display:none!important}
+    .abc-upper-layout #list>.collapsible-exercise .last-load{font-size:12px;margin:4px 0}
+    .abc-upper-layout .abc-execution{display:inline-flex;align-items:center;min-height:32px;font-size:12px;color:var(--acc);font-weight:600;text-decoration:none;margin:0 0 4px}
+    .abc-upper-layout .abc-execution:focus-visible{outline:2px solid var(--acc)}
+    .abc-upper-layout #list .set{gap:5px;margin-top:5px}
+    .abc-upper-layout #list .set.has-rir{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) minmax(42px,55px) 44px}
+    .abc-upper-layout #list .set input,.abc-upper-layout #list .set select{font-family:inherit}
+    .abc-upper-layout #list .set .chk{width:44px;height:44px}
+    .abc-upper-layout #list .collapse-toggle{width:40px;height:40px;flex-basis:40px}
+    .abc-upper-layout #list .session-ex-actions{margin:0 0 5px}
+    .abc-upper-layout #list .progression-hint{font-size:12px;padding:5px 7px;margin:4px 0}
+    .abc-upper-layout #list .ideal-reps-reference{font-size:11px}
+    .abc-upper-layout #finish{font:650 16px system-ui;padding:14px;border-radius:12px}
+    .abc-upper-layout #vComida .ex,.abc-upper-layout #vProg .ex{border-radius:12px;border-width:1px}
+    @media(max-width:360px){.abc-upper-layout #list>.collapsible-exercise .ex-h h3{font-size:14px}.abc-upper-layout #list>.collapsible-exercise .tgt{font-size:11px}}
+  `;document.head.appendChild(st);
+  function decorate(){
+    syncClass();if(!active())return;
+    const planner=document.getElementById('weeklyPlanner');if(planner)planner.remove();
+    const sub=document.getElementById('sub');if(sub)sub.textContent='Seu ritmo · sem dias fixos';
+    const list=document.getElementById('list'),finish=document.getElementById('finish');
+    if(!list||!finish||finish.classList.contains('hidden'))return;
+    const cards=[...list.querySelectorAll(':scope > .ex.collapsible-exercise')].filter(c=>c.querySelector('.set'));
+    if(!cards.length)return;
+    const rows=cards.flatMap(c=>[...c.querySelectorAll('.set')]);
+    const done=rows.filter(r=>r.querySelector('.chk')?.getAttribute('aria-pressed')==='true').length;
+    const finished=cards.filter(c=>[...c.querySelectorAll('.chk')].every(b=>b.getAttribute('aria-pressed')==='true')).length;
+    let summary=list.querySelector(':scope > .abc-session');
+    if(!summary){
+      summary=document.createElement('div');summary.className='abc-session';
+      summary.innerHTML='<div class="abc-session-top"><b></b><strong></strong></div><small></small><div class="abc-track" role="progressbar" aria-label="Séries concluídas" aria-valuemin="0"><i></i></div>';
+      list.prepend(summary);
+    }
+    summary.querySelector('b').textContent='Treino '+day+' · '+(db.training.current.days[day]?.name||'');
+    summary.querySelector('strong').textContent=done+' / '+rows.length+' séries';
+    summary.querySelector('small').textContent=finished+' de '+cards.length+' exercícios concluídos · sequência livre';
+    const track=summary.querySelector('.abc-track');track.setAttribute('aria-valuemax',String(rows.length));track.setAttribute('aria-valuenow',String(done));track.firstElementChild.style.width=(100*done/Math.max(1,rows.length))+'%';
+    for(const card of cards){
+      if(card.querySelector(':scope > .abc-execution'))continue;
+      const name=card.querySelector('.ex-h h3')?.textContent?.trim();if(!name)continue;
+      const existing=card.querySelector('.how a[href]');
+      const a=document.createElement('a');a.className='abc-execution';a.textContent='Ver execução ↗';a.href=existing?.href||'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' execução correta');a.target='_blank';a.rel='noopener noreferrer';
+      const hint=card.querySelector(':scope > .last-load')||card.querySelector(':scope > .ex-h');
+      if(hint)hint.insertAdjacentElement('afterend',a);
+    }
+    // Move secondary readiness/catalog below logging without rebuilding their controls.
+    for(const selector of ['.muscle-stress-card','.session-catalog-banner']){
+      const el=list.querySelector(':scope > '+selector);if(el)list.appendChild(el);
+    }
+  }
+  if(typeof renderTabs==='function'){const base=renderTabs;renderTabs=function(){const r=base.apply(this,arguments);decorate();requestAnimationFrame(decorate);return r;};}
+  if(typeof renderList==='function'){const base=renderList;renderList=function(){const r=base.apply(this,arguments);decorate();requestAnimationFrame(decorate);return r;};}
+})();
