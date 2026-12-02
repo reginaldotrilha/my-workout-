@@ -2,7 +2,7 @@
 (function(){
   try{
     if(typeof ACTIVE_PROFILE==='undefined'||ACTIVE_PROFILE!=='reginaldo')return;
-    const VERSION='reginaldo_abcde_priority_v2';
+    const VERSION='reginaldo_abc_upper_v1';
     const META={
       A:['Peito Forte','Peito • Tríceps • Ombro lateral'],
       B:['Costas & Bíceps','Costas • Bíceps • Ombro posterior'],
@@ -28,10 +28,10 @@
       const box=$('tabs');if(!box)return;box.classList.add('named-workout-tabs');box.classList.remove('named-tabs');
       const keys=typeof trainingDayKeys==='function'?trainingDayKeys():Object.keys(db.training?.current?.days||{});
       [...box.querySelectorAll('button')].forEach((b,i)=>{const d=keys[i];if(!d)return;const m=info(d);b.innerHTML='<span class="workout-letter">'+d+'</span><span class="workout-tab-copy"><strong></strong><small></small></span>';b.querySelector('strong').textContent=m[0];b.querySelector('small').textContent=m[1];b.setAttribute('aria-label','Treino '+d+' · '+m[0]+(m[1]?' · '+m[1]:''));});
-      const bar=$('planSummary');if(bar&&db.training?.current?.programVersion!==VERSION&&activeDraft()&&!bar.querySelector('.plan-pending')){const n=document.createElement('div');n.className='plan-pending';n.textContent='Novo plano preparado — entra automaticamente após finalizar o treino atual.';bar.appendChild(n);}
+      const bar=$('planSummary');if(bar&&window.abcUpperMigrationStatus==='pending-session'&&activeDraft()&&!bar.querySelector('.plan-pending')){const n=document.createElement('div');n.className='plan-pending';n.textContent='Novo plano preparado — entra automaticamente após finalizar o treino atual.';bar.appendChild(n);}
     }
     if(typeof renderTabs==='function'){const base=renderTabs;renderTabs=function(){base.apply(this,arguments);decorate();};}
     if(typeof renderList==='function'){const base=renderList;renderList=function(){base.apply(this,arguments);const m=info(day),sub=$('sub');if(sub)sub.textContent='Treino '+day+' · '+m[0]+(m[1]?' · '+m[1]:'')+' · sugerido hoje: '+nextDay();};}
-    if(typeof finish==='function'){const base=finish;finish=function(){const before=(db.logs||[]).length;base.apply(this,arguments);if((db.logs||[]).length>before&&db.training?.current?.programVersion!==VERSION&&!activeDraft())setTimeout(()=>location.reload(),80);};}
+    if(typeof finish==='function'){const base=finish;finish=function(){const before=(db.logs||[]).length;base.apply(this,arguments);if((db.logs||[]).length>before&&window.abcUpperMigrationStatus==='pending-session'&&!activeDraft())setTimeout(()=>location.reload(),80);};}
   }catch(e){console.warn('Named workout tabs skipped',e);}
 })();
