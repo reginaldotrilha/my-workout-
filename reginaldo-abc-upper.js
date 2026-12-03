@@ -55,3 +55,37 @@
  window.abcUpperMigrationStatus=status;
  if(status==='migrated'&&typeof push==='function')push();
 }catch(e){console.warn('ABC migration skipped',e);window.abcUpperMigrationStatus='error';}})();
+
+// Add the requested exercise once, after a verified local backup.
+(function(){try{
+ const status=(function addPullover(db,PLAN,storage,KEY,profile,clock){
+  if(profile!=='reginaldo')return 'other-profile';
+  const p=db?.training?.current;
+  if(p?.programVersion!=='reginaldo_abc_upper_v1'||!Array.isArray(p.days?.A?.ex))return 'unsupported-plan';
+  if(p.pulloverAdded20261203||p.days.A.ex.some(x=>x.id==='dumbbell_pullover'||/pull[\s_-]*over/i.test(x.name||'')))return 'unchanged';
+  const drafts=db.draft||{};
+  if(Object.values(drafts).some(d=>Object.values(d||{}).some(rows=>Array.isArray(rows)&&rows.some(s=>s?.ok))))return 'pending-session';
+  const flex=JSON.parse(storage.getItem('treino_workout_flex_v1')||'{}');
+  const extra=JSON.parse(storage.getItem('treino_session_extra_sets_v1')||'{}');
+  const key=p.id+':A',f=flex.sessions?.[key];
+  if(Object.keys(f?.subs||{}).length||f?.extras?.length||Object.keys(extra.sessions?.[key]||{}).length)return 'pending-session';
+  // Append rather than shift any existing draft or session indexes.
+  const oldExercises=p.days.A.ex;
+  if(Object.keys(drafts.A||{}).some(k=>!/^\d+$/.test(k)||Number(k)>=oldExercises.length))return 'pending-session';
+  const exercise={id:'dumbbell_pullover',name:'Pullover com halter',target:'2×10-15',sets:2,type:'weight_reps',catalogId:'dumbbell_pullover'};
+  const raw=storage.getItem(KEY);if(raw===null)return 'missing-backup-source';
+  const backupKey=KEY+'_backup_before_pullover_'+clock;
+  if(storage.getItem(backupKey)===null)storage.setItem(backupKey,raw);
+  if(storage.getItem(backupKey)!==raw)return 'backup-failed';
+  const next={...p,pulloverAdded20261203:true,days:{...p.days,A:{...p.days.A,ex:[...oldExercises,exercise]}}};
+  const updated={...db,training:{...db.training,current:next},u:clock};
+  const serialized=JSON.stringify(updated);
+  storage.setItem(KEY,serialized);if(storage.getItem(KEY)!==serialized)return 'write-verification-failed';
+  Object.assign(db,updated);
+  PLAN.A={n:next.days.A.name,ex:next.days.A.ex.map(x=>[x.name,x.target,Number(x.sets)||1,x.id])};
+  return 'added';
+})(db,PLAN,localStorage,KEY,typeof ACTIVE_PROFILE==='undefined'?null:ACTIVE_PROFILE,Date.now());
+ window.pulloverMigrationStatus=status;
+ if(status==='pending-session')window.abcUpperMigrationStatus='pending-session';
+ if(status==='added'&&typeof push==='function')push();
+}catch(e){console.warn('Pullover addition skipped',e);window.pulloverMigrationStatus='error';}})();
