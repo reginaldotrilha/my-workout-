@@ -10,6 +10,7 @@
 
   function muscles(name,id){
     const n=norm((id||'')+' '+(name||''));
+    if(/pull[\s_-]*over/.test(n))return [['Peito',1],['Costas',.5]];
     if(/chest_fly|pec deck|crucifixo|crossover|\bfly\b/.test(n))return [['Peito',1]];
     if(/bench_press|incline_dumbbell_press|machine_chest_press|machine_incline_press|supino|chest press/.test(n))return [['Peito',1],['Tríceps',.5],['Deltoide anterior',.5]];
     if(/machine_dip|mergulho|\bdip\b/.test(n))return [['Tríceps',1],['Peito',.5]];
