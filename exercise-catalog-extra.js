@@ -1,6 +1,7 @@
 // Extra exercises added without changing existing exercise IDs/history.
 (function(){
   const extraExercises=[
+    {id:'dumbbell_pullover',name:'Pullover com halter',group:'Peito',equipment:'dumbbell',target:'2×10-15',sets:2,type:'weight_reps'},
     {
       id:'machine_seated_row',
       name:'Remada sentada na máquina',
