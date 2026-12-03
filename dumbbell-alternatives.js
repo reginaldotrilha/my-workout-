@@ -37,7 +37,7 @@
     setTimeout(()=>{
       const panel=document.querySelector('.exercise-catalog-panel');
       const list=panel?.querySelector('.exercise-catalog-list');
-      if(!panel||!list||panel.querySelector('.quick-alt-box'))return;
+      if(!panel||!list||panel.classList.contains('catalog-scroll-fixed')||panel.querySelector('.quick-alt-box'))return;
       const box=document.createElement('div');box.className='quick-alt-box';
       const title=document.createElement('div');title.className='quick-alt-title';title.innerHTML='<b>Alternativas com halteres</b><span>Escolha qualquer variação disponível para esta sessão</span>';box.appendChild(title);
       names.forEach(name=>{
