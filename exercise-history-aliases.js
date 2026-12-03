@@ -85,6 +85,8 @@
         if(!(oldId.startsWith('extra_')||oldId.startsWith('alt_')))continue;
         const meta=log.exMeta?.[oldId],name=meta?.name||'';if(!name)continue;
         const item=catalogItem(name);if(!item?.id||item.id===oldId)continue;
+        // Existing manually logged pullovers retain their original IDs; read-only aliases still find them.
+        if(item.id==='dumbbell_pullover')continue;
         if(!backedUp){
           try{if(!localStorage.getItem(BACKUP_KEY))localStorage.setItem(BACKUP_KEY,localStorage.getItem(KEY)||JSON.stringify(db))}catch(e){}
           backedUp=true;
