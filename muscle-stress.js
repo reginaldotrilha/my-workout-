@@ -7,6 +7,7 @@
 
   function muscles(name){
     const n=norm(name);
+    if(/pull[\s_-]*over/.test(n))return [['Peito',1],['Costas',.5]];
     if(/supino|chest press|pec deck|crucifixo|crossover|\bfly\b/.test(n))return [['Peito',1],['Tríceps',.5],['Ombros',.5]];
     if(/triceps|skull|frances|mergulho|\bdip\b/.test(n))return [['Tríceps',1]];
     if(/barra fixa|puxada|pulldown|pullup|pull-up|remada|\brow\b|t-bar|tbar/.test(n))return [['Costas',1],['Bíceps',.5],['Ombro posterior',.5]];
