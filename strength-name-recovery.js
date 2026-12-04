@@ -25,6 +25,7 @@
 
   function knownMeta(id){
     if(!id)return null;
+    const catalog=window.ExerciseCatalog?.byId?.(id);if(catalog?.name)return {name:catalog.name,target:catalog.target||'',type:catalog.type||'',day:''};
     // Best source: another completed log that already knows this same stable ID.
     for(const log of db?.logs||[]){
       const m=log?.exMeta?.[id];
@@ -54,10 +55,10 @@
     const i=order.indexOf(id);
     if(i<0)return null;
     const snap=log.planSnapshot?.days?.[log.day]?.ex?.[i];
-    if(snap?.name)return {name:snap.name,target:snap.target||'',type:snap.type||'',day:log.day||''};
+    if(snap?.name&&snap.id===id)return {name:snap.name,target:snap.target||'',type:snap.type||'',day:log.day||''};
     const p=(db?.training?.current?.id===log.planId?db.training.current:(db?.training?.archived||[]).find(x=>x?.id===log.planId));
     const x=p?.days?.[log.day]?.ex?.[i];
-    if(x?.name)return {name:x.name,target:x.target||'',type:x.type||'',day:log.day||''};
+    if(x?.name&&x.id===id)return {name:x.name,target:x.target||'',type:x.type||'',day:log.day||''};
     return null;
   }
 
@@ -66,13 +67,12 @@
     let changed=false,recovered=0,backed=false;
     const unresolved=new Set();
     const backup=()=>{
-      if(backed)return;backed=true;
+      if(backed)return true;
       try{
-        if(!localStorage.getItem(BACKUP_KEY)){
-          const raw=localStorage.getItem(KEY);
-          if(raw)localStorage.setItem(BACKUP_KEY,raw);
-        }
-      }catch(e){}
+        const raw=localStorage.getItem(KEY);if(raw===null)return false;
+        const key=BACKUP_KEY+'_'+Date.now();localStorage.setItem(key,raw);
+        backed=localStorage.getItem(key)===raw;return backed;
+      }catch(e){return false;}
     };
 
     for(const log of db.logs){
@@ -81,9 +81,9 @@
       for(const id of Object.keys(log.exById)){
         const current=log.exMeta[id]||{};
         if(current.name&&current.name!==id&&!technical(current.name))continue;
-        const m=positionalMeta(log,id)||knownMeta(id);
+        const m=knownMeta(id)||positionalMeta(log,id);
         if(m?.name&&m.name!==id){
-          backup();
+          if(!backup())continue;
           log.exMeta[id]=Object.assign({},current,{name:m.name});
           if(!log.exMeta[id].target&&m.target)log.exMeta[id].target=m.target;
           if(!log.exMeta[id].type&&m.type)log.exMeta[id].type=m.type;
