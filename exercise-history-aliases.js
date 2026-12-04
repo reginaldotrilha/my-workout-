@@ -26,7 +26,7 @@
           // Preserve original rows, but do not suggest phantom IDs absent from explicit session order.
           if(typeof ACTIVE_PROFILE!=='undefined'&&ACTIVE_PROFILE==='reginaldo'&&Array.isArray(log.exerciseOrder)&&log.exerciseOrder.length&&!log.exerciseOrder.includes(id))continue;
           const metaName=log.exMeta?.[id]?.name||'';
-          if(ids.has(id)||(name&&norm(metaName)===norm(name)))sets=sets.concat(clone(a||[]));
+          if(ids.has(id)||(name&&norm(metaName)===norm(name)&&(!(typeof ACTIVE_PROFILE!=='undefined'&&ACTIVE_PROFILE==='reginaldo')||/^(extra_|alt_)/.test(id))))sets=sets.concat(clone(a||[]));
         }
       }
       if(sets.length)out.push({t:log.t,sets,planId:log.planId,name});
@@ -83,13 +83,14 @@
       let thisLog=false;
       for(const oldId of Object.keys(log.exById)){
         if(!(oldId.startsWith('extra_')||oldId.startsWith('alt_')))continue;
+        if(typeof ACTIVE_PROFILE!=='undefined'&&ACTIVE_PROFILE==='reginaldo'&&Array.isArray(log.exerciseOrder)&&log.exerciseOrder.some(Boolean)&&!log.exerciseOrder.includes(oldId))continue;
         const meta=log.exMeta?.[oldId],name=meta?.name||'';if(!name)continue;
         const item=catalogItem(name);if(!item?.id||item.id===oldId)continue;
         // Existing manually logged pullovers retain their original IDs; read-only aliases still find them.
         if(item.id==='dumbbell_pullover')continue;
+        if(typeof ACTIVE_PROFILE!=='undefined'&&ACTIVE_PROFILE==='reginaldo'&&Object.prototype.hasOwnProperty.call(log.exById,item.id))continue;
         if(!backedUp){
-          try{if(!localStorage.getItem(BACKUP_KEY))localStorage.setItem(BACKUP_KEY,localStorage.getItem(KEY)||JSON.stringify(db))}catch(e){}
-          backedUp=true;
+          try{const raw=localStorage.getItem(KEY);if(raw===null)continue;const key=BACKUP_KEY+'_'+Date.now();localStorage.setItem(key,raw);if(localStorage.getItem(key)!==raw)continue;backedUp=true;}catch(e){continue;}
         }
         const id=item.id,oldSets=clone(log.exById[oldId]||[]);
         if(Array.isArray(log.exById[id])){
