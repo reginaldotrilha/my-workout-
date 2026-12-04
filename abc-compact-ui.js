@@ -52,6 +52,10 @@
     .abc-upper-layout #list>.collapsible-exercise img{display:none!important}
     .abc-upper-layout #list>.collapsible-exercise .last-load{font-size:12px;margin:4px 0}
     .abc-upper-layout .abc-execution{display:inline-flex;align-items:center;min-height:32px;font-size:12px;color:var(--acc);font-weight:600;text-decoration:none;margin:0 0 4px}
+    .abc-upper-layout #list>.collapsible-exercise .abc-muscle-label{display:flex!important;flex-wrap:wrap;gap:5px;margin:5px 0 7px;align-items:center}
+    .abc-upper-layout .abc-muscle-primary,.abc-upper-layout .abc-muscle-secondary{font:650 11px/1.35 system-ui,sans-serif;border-radius:5px;padding:3px 7px}
+    .abc-upper-layout .abc-muscle-primary{color:var(--acc);background:var(--ok);border:1px solid var(--line)}
+    .abc-upper-layout .abc-muscle-secondary{color:var(--mute);background:var(--bg);border:1px solid var(--line)}
     .abc-upper-layout .abc-execution:focus-visible{outline:2px solid var(--acc)}
     .abc-upper-layout #list .set{gap:5px;margin-top:5px}
     .abc-upper-layout #list .set.has-rir{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) minmax(42px,55px) 44px}
@@ -69,6 +73,26 @@
   updateThemeColor();
   if(typeof matchMedia==='function'){const media=matchMedia('(prefers-color-scheme: dark)');if(media.addEventListener)media.addEventListener('change',updateThemeColor);else if(media.addListener)media.addListener(updateThemeColor);}
   if(typeof MutationObserver==='function')new MutationObserver(updateThemeColor).observe(root,{attributes:true,attributeFilter:['data-theme']});
+  const muscleLabel=function muscleLabel(name,item){
+ const n=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(/pull[\s_-]*over/.test(n))return ['Peito','Costas'];
+ if(/crucifixo invertido|face pull|rear delt|reverse pec/.test(n))return ['Ombro posterior','Costas'];
+ if(/supino|chest press|pec deck|crucifixo|crossover/.test(n))return ['Peito'];
+ if(/puxada|remada|barra fixa|pulldown|pullup|encolhimento/.test(n))return ['Costas'];
+ if(/rosca|biceps/.test(n))return ['Bíceps'];
+ if(/triceps|mergulho|dip/.test(n))return ['Tríceps'];
+ if(/elevacao lateral/.test(n))return ['Ombro lateral'];
+ if(/desenvolvimento|shoulder press|elevacao frontal/.test(n))return ['Ombros'];
+ if(/leg press|agachamento/.test(n))return ['Quadríceps','Glúteos'];
+ if(/extensora/.test(n))return ['Quadríceps'];
+ if(/stiff|romeno/.test(n))return ['Posterior de coxa','Glúteos'];
+ if(/flexora/.test(n))return ['Posterior de coxa'];
+ if(/panturrilha/.test(n))return ['Panturrilhas'];
+ if(/abdominal|prancha|crunch/.test(n))return ['Abdômen'];
+ if(/abdutora|hip thrust/.test(n))return ['Glúteos'];
+ if(/adutora/.test(n))return ['Adutores'];
+ return item?.group?[item.group]:['Grupo não identificado'];
+};
   function decorate(){
     syncClass();if(!active())return;
     const planner=document.getElementById('weeklyPlanner');if(planner)planner.remove();
@@ -91,8 +115,12 @@
     summary.querySelector('small').textContent=finished+' de '+cards.length+' exercícios concluídos · sequência livre';
     const track=summary.querySelector('.abc-track');track.setAttribute('aria-valuemax',String(rows.length));track.setAttribute('aria-valuenow',String(done));track.firstElementChild.style.width=(100*done/Math.max(1,rows.length))+'%';
     for(const card of cards){
-      if(card.querySelector(':scope > .abc-execution'))continue;
       const name=card.querySelector('.ex-h h3')?.textContent?.trim();if(!name)continue;
+      const head=card.querySelector(':scope > .ex-h');
+      let label=card.querySelector(':scope > .abc-muscle-label');
+      if(!label&&head){label=document.createElement('div');label.className='abc-muscle-label';head.insertAdjacentElement('afterend',label);}
+      if(label){const groups=muscleLabel(name,window.ExerciseCatalog?.byName?.(name));label.replaceChildren();groups.forEach((g,i)=>{const chip=document.createElement('span');chip.className=i?'abc-muscle-secondary':'abc-muscle-primary';chip.textContent=g;label.appendChild(chip);});}
+      if(card.querySelector(':scope > .abc-execution'))continue;
       const existing=card.querySelector('.how a[href]');
       const a=document.createElement('a');a.className='abc-execution';a.textContent='Ver execução ↗';a.href=existing?.href||'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' execução correta');a.target='_blank';a.rel='noopener noreferrer';
       const hint=card.querySelector(':scope > .last-load')||card.querySelector(':scope > .ex-h');
@@ -103,6 +131,7 @@
       const el=list.querySelector(':scope > '+selector);if(el)list.appendChild(el);
     }
   }
+  window.ExerciseCatalog?.ready?.then(()=>requestAnimationFrame(decorate));
   if(typeof renderTabs==='function'){const base=renderTabs;renderTabs=function(){const r=base.apply(this,arguments);decorate();requestAnimationFrame(decorate);return r;};}
   if(typeof renderList==='function'){const base=renderList;renderList=function(){const r=base.apply(this,arguments);decorate();requestAnimationFrame(decorate);return r;};}
 })();
