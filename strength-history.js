@@ -1,7 +1,8 @@
 // Rich strength progression cards: current vs previous session, dates, record and per-session history.
 (function(){
   const clone=x=>JSON.parse(JSON.stringify(x));
-  const n=v=>{const x=Number(v);return Number.isFinite(x)?x:null};
+  const n=v=>{if(v===null||v===undefined||String(v).trim()==='')return null;const x=Number(v);return Number.isFinite(x)?x:null};
+  const strict=()=>typeof ACTIVE_PROFILE!=='undefined'&&ACTIVE_PROFILE==='reginaldo';
   const fmt=v=>Number(v).toFixed(1).replace('.0','');
   const dateShort=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
 
@@ -26,6 +27,26 @@
   }
   function logEntries(log){
     const out=[];
+    if(strict()){
+      const explicit=Array.isArray(log.exerciseOrder)&&log.exerciseOrder.some(Boolean);
+      const stable=log.exById&&Object.keys(log.exById).length;
+      const snapshot=log.planSnapshot?.days?.[log.day]?.ex||[];
+      // Explicit session IDs take priority over positional snapshots (substitutions/extras).
+      const order=explicit?log.exerciseOrder:stable?Object.keys(log.exById):snapshot.map(x=>x?.id);
+      const seen=new Set();
+      order.forEach((id,i)=>{
+        if(!id||seen.has(id))return;seen.add(id);
+        const sets=stable?log.exById[id]:log.ex?.[i];
+        if(!Array.isArray(sets)||!sets.length)return;
+        const meta=log.exMeta?.[id]||{},catalog=window.ExerciseCatalog?.byId?.(id),snap=snapshot.find(x=>x?.id===id);
+        const name=catalog?.name||meta.name||snap?.name||id;
+        const type=inferType({name,type:catalog?.type||meta.type||snap?.type},id);
+        // Missing weighted values are not zero kilograms. Keep raw records untouched.
+        const valid=sets.filter(s=>type==='weight_reps'?n(s?.w)!==null&&n(s?.w)>=0&&n(s?.r)>0:type==='time'?n(s?.seconds??s?.r)>0:n(s?.r)>0);
+        if(valid.length)out.push({id,name,type,target:meta.target||snap?.target||catalog?.target||'',day:log.day,sets:clone(valid)});
+      });
+      return out;
+    }
     if(log.exById&&Object.keys(log.exById).length){
       const order=Array.isArray(log.exerciseOrder)&&log.exerciseOrder.length?log.exerciseOrder:Object.keys(log.exById);
       const seen=new Set();
@@ -118,6 +139,9 @@
     tile('Recorde',recordText(g),secondaryText(g,cur));
     tile('Variação',deltaText(g,cur,prev),prev?'vs. '+dateShort(prev.t):'desde o início');
     c.appendChild(grid);
+    if(strict()&&g.type==='weight_reps'&&rows.some((r,i)=>i>0&&primary(g,r)!==null&&primary(g,rows[i-1])!==null&&primary(g,r)<primary(g,rows[i-1]))){
+      const note=document.createElement('p');note.className='hint';note.textContent='Há redução de carga registrada. Confira as séries e datas; o valor original não foi alterado.';c.appendChild(note);
+    }
 
     const title=document.createElement('div');title.className='strength-chart-title';title.textContent=metricLabel(g)+' · últimas '+Math.min(8,rows.length)+' sessões';c.appendChild(title);
     const svg=chart(g);if(svg)c.appendChild(svg);
@@ -131,8 +155,14 @@
     const v=$('vProg');if(!v)return;
     const active=[...v.querySelectorAll('.prog-switch button')].find(b=>b.getAttribute('aria-pressed')==='true');if(!active||active.textContent.trim()!=='Força')return;
     [...v.querySelectorAll(':scope > .ex')].forEach(x=>{if(!x.classList.contains('completed-workouts-card')&&!x.classList.contains('workout-log-editor'))x.remove()});
-    v.querySelectorAll('.strength-history-title').forEach(x=>x.remove());
-    const groups=histories();if(!groups.length)return;
+    v.querySelectorAll('.strength-history-title,.strength-audit-note').forEach(x=>x.remove());
+    const groups=histories();
+    if(strict()){
+      const unresolved=(db.logs||[]).filter(l=>Object.keys(l.ex||{}).length&&!Object.keys(l.exById||{}).length&&!l.exerciseOrder?.some(Boolean)&&!l.planSnapshot?.days?.[l.day]?.ex?.some(x=>x?.id)).length;
+      const orphan=(db.logs||[]).reduce((sum,l)=>sum+(l.exerciseOrder?.some(Boolean)?Object.keys(l.exById||{}).filter(id=>!l.exerciseOrder.includes(id)).length:0),0);
+      if(unresolved||orphan){const note=document.createElement('p');note.className='hint strength-audit-note';note.textContent='Revisão de histórico: '+unresolved+' sessões sem identificação confiável e '+orphan+' registros fora da ordem da sessão não entram na comparação. Os dados originais continuam no backup.';v.appendChild(note);}
+    }
+    if(!groups.length)return;
     const title=document.createElement('div');title.className='strength-history-title';title.innerHTML='<b>Evolução por exercício</b><span>Atual, sessão anterior, recorde e histórico completo.</span>';v.appendChild(title);
     groups.forEach(g=>v.appendChild(card(g)));
   }
